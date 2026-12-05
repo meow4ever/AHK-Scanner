@@ -1,0 +1,164 @@
+<div align="center">
+
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=24&pause=1100&color=FFFFFF&center=true&vCenter=true&width=850&lines=AHK+Scanner;Read-Only+.ahk+Discovery;Terminal+UI+%7C+ANSI+24-Bit;Built+in+Italy+%F0%9F%87%AE%F0%9F%87%B9" alt="AHK Scanner" />
+
+<br/>
+
+![status](https://img.shields.io/badge/status-active-9CA3AF?style=for-the-badge)
+![visibility](https://img.shields.io/badge/visibility-public-9CA3AF?style=for-the-badge)
+
+<br/>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
+
+### `whoami`
+
+```bash
+$ ./ahk-scanner --identify
+```
+
+```yaml
+Project   :  AHK Scanner
+Handle    :  meow4ever
+Role      :  Read-only filesystem tooling / terminal UI
+Location  :  Italy
+Stack     :  PowerShell / Windows Terminal / ANSI 24-bit
+Status    :  [ PUBLIC ] - nothing is written, ever
+Credit    :  made by @rifinire
+```
+
+---
+
+## about
+
+A read-only `.ahk` file scanner with a terminal-style interface built on raw ANSI escape sequences. It walks the disk with an explicit stack, skips junctions and symlinks, excludes system folders, and keeps every result in memory. No `.txt`, no `.csv`, no logs - the only output is the screen.
+
+Each file is read once (first 8 KB) to derive the AutoHotkey version, flag suspicious patterns and, on demand, produce a preview or a SHA256 hash. Results are sortable, filterable and openable in Explorer.
+
+The UI takes its palette from TerminalMenu: `#010101` background, horizontal glyph gradient, violet `#a882f5` accent, blinking cursor and box-drawing borders.
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
+
+## quick start
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\AHKScanner.ps1
+```
+
+Recommended: Windows Terminal for 24-bit colour. The script refuses to run outside `ConsoleHost` (no ISE).
+
+| Setting | Value |
+| :------ | :---- |
+| Default target | `C:\` |
+| Custom target | menu option `2` - paste any folder path |
+| Cancel scan | `ESC` |
+| Exit | `ESC` from the main menu |
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
+
+## files
+
+| File | Role |
+| :--- | :--- |
+| `AHKScanner.ps1` | Whole tool: UI, scanner, analysis, results and details views |
+
+## controls
+
+| Input | Action |
+| :---- | :----- |
+| `1` | Scan target drives |
+| `2` | Scan a custom folder |
+| `3` | Last results |
+| `ESC` | Exit |
+| `↑` / `↓`, `PgUp` / `PgDn` | Move through results |
+| `Enter` | File details, preview and SHA256 |
+| `s` | Change sort order |
+| `/` | Filter by name or path |
+| `x` | Show only flagged files |
+| `h` / `c` / `o` | Hash / copy path / show in Explorer |
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
+
+## stack
+
+<div align="center">
+
+![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
+![Windows Terminal](https://img.shields.io/badge/Windows_Terminal-000000?style=for-the-badge&logo=windows-terminal&logoColor=white)
+![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
+
+</div>
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
+
+## numbers
+
+```text
+Files tracked      1
+PowerShell         755 lines
+Bytes written      0
+Temp files         0
+Writes             0 - read only by design
+```
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
+
+## contact
+
+<div align="center">
+
+<a href="https://discord.com/users/917198328956084264"><img src="https://img.shields.io/badge/Discord-100000?style=for-the-badge&logo=discord&logoColor=5865F2" alt="Discord" /></a>
+<a href="https://github.com/meow4ever"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
+
+<br/>
+<br/>
+
+| Platform | Handle |
+| :------- | :----- |
+| **Discord** | `917198328956084264` |
+| **GitHub** | [`@meow4ever`](https://github.com/meow4ever) |
+
+<br/>
+
+```text
+ /\_/\
+( o.o )
+ > ^ <
+```
+
+<br/>
+
+<sub>Read-only. No file is created, modified or deleted.</sub>
+
+<br/>
+
+<sub><i>"Il codice non mente. Solo a chi non lo legge."</i></sub>
+
+<br/>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
+
+</div>
