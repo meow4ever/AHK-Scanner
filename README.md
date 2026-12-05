@@ -37,6 +37,8 @@ A read-only `.ahk` file scanner with a terminal-style interface built on raw ANS
 
 Each file is read once (first 8 KB) to derive the AutoHotkey version, flag suspicious patterns and, on demand, produce a preview or a SHA256 hash. Results are sortable, filterable and openable in Explorer.
 
+A path like `archive.zip\folder` works too: Explorer shows ZIP contents as folders, so the scanner opens the archive and reads the entries in place - nothing is extracted to disk.
+
 The UI takes its palette from TerminalMenu: `#010101` background, horizontal glyph gradient, violet `#a882f5` accent, blinking cursor and box-drawing borders.
 
 <div align="center">
@@ -64,7 +66,7 @@ Recommended: Windows Terminal for 24-bit colour. The script refuses to run outsi
 | Setting | Value |
 | :------ | :---- |
 | Default target | `C:\` |
-| Custom target | menu option `2` - paste any folder path |
+| Custom target | menu option `2` - paste any folder path, or a path inside a `.zip` copied from Explorer |
 | Cancel scan | `ESC` |
 | Exit | `ESC` from the main menu |
 

@@ -9,6 +9,7 @@
 # ================================================================
 
 $ErrorActionPreference = 'SilentlyContinue'
+try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch { }
 
 if ($Host.Name -ne 'ConsoleHost') {
     Write-Host 'Apri una finestra normale di PowerShell / Windows Terminal (non la ISE).'
@@ -292,19 +293,34 @@ function Get-Risk([string]$head) {
     return @{ Score = $score; Tags = ($tags -join ', ') }
 }
 
-function Get-Preview([string]$Path, [int]$Lines) {
+function Add-PreviewLines($Reader, [int]$Lines, $Out) {
+    while ($Out.Count -lt $Lines -and -not $Reader.EndOfStream) {
+        $l = $Reader.ReadLine()
+        if ($l.Length -gt 300) { $l = $l.Substring(0, 300) }
+        $l = ($l -replace "`t", '    ') -replace '[\x00-\x1F\x7F]', ''   # via sequenze di controllo
+        $Out.Add($l)
+    }
+}
+
+function Get-Preview($it, [int]$Lines) {
     $out = New-Object System.Collections.Generic.List[string]
-    try {
-        $fs = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
-        $sr = New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8, $true)
+    if ($it.ZipPath) {
         try {
-            while ($out.Count -lt $Lines -and -not $sr.EndOfStream) {
-                $l = $sr.ReadLine()
-                if ($l.Length -gt 300) { $l = $l.Substring(0, 300) }
-                $l = ($l -replace "`t", '    ') -replace '[\x00-\x1F\x7F]', ''   # via sequenze di controllo
-                $out.Add($l)
-            }
-        } finally { $sr.Dispose(); $fs.Dispose() }
+            $zip = [IO.Compression.ZipFile]::OpenRead($it.ZipPath)
+            try {
+                $e = $zip.GetEntry($it.Entry)
+                if ($e) {
+                    $sr = [IO.StreamReader]::new($e.Open(), [Text.Encoding]::UTF8, $true)
+                    try { Add-PreviewLines $sr $Lines $out } finally { $sr.Dispose() }
+                }
+            } finally { $zip.Dispose() }
+        } catch { }
+        return $out
+    }
+    try {
+        $fs = [IO.FileStream]::new($it.Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+        $sr = New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8, $true)
+        try { Add-PreviewLines $sr $Lines $out } finally { $sr.Dispose(); $fs.Dispose() }
     } catch { }
     $out
 }
@@ -467,19 +483,120 @@ function Start-Scan([string[]]$Roots, [string]$Label) {
     }
 }
 
+function Show-PathError([string]$Msg) {
+    Put 10 4 "${BAD}${Msg}${FG_RESET}"
+    Put 11 4 "${DIM}premi un tasto...${FG_RESET}"
+    Show-Frame
+    [void][Console]::ReadKey($true)
+}
+
+function Start-ZipScan([string]$ZipPath, [string]$Inner) {
+    Get-Dim
+    Reset-Screen
+    Draw-Header
+    Put 4 4 ((Grad '[ Scanning ZIP ]' 4 $script:CW) + "${DIM}   $Inner${FG_RESET}")
+    Put 6 4 "${DIM}ESC = annulla${FG_RESET}"
+    Draw-Footer 'analisi archivio...'
+    Show-Frame
+
+    $prefix = if ($Inner) { $Inner.Trim('/') + '/' } else { '' }
+    $list   = [System.Collections.Generic.List[object]]::new()
+    $zip    = $null
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($ZipPath)
+        $i = 0
+        foreach ($e in $zip.Entries) {
+            $i++
+            $raw  = $e.FullName
+            $full = $raw -replace '\\', '/'   # alcuni ZIP usano '\', altri '/'
+            if ($full -notlike '*.ahk') { continue }
+            if ($prefix -and -not $full.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if (($i % 10) -eq 0 -or $i -eq $zip.Entries.Count) {
+                Draw-Progress 8 $i $zip.Entries.Count 'voci'
+                Show-Frame
+            }
+            $head = ''
+            try {
+                $sr = [IO.StreamReader]::new($e.Open(), [Text.Encoding]::UTF8, $true)
+                try {
+                    $buf = New-Object char[] 8192
+                    $n = $sr.Read($buf, 0, $buf.Length)
+                    if ($n -gt 0) { $head = -join $buf[0..($n - 1)] }
+                } finally { $sr.Dispose() }
+            } catch { }
+            $risk = Get-Risk $head
+            $list.Add([PSCustomObject]@{
+                Name     = [IO.Path]::GetFileName($full)
+                Path     = (Join-Path $ZipPath ($full -replace '/', '\'))
+                Dir      = $Inner
+                Modified = $e.LastWriteTime.DateTime
+                Created  = $e.LastWriteTime.DateTime
+                Accessed = $e.LastWriteTime.DateTime
+                Bytes    = [long]$e.Length
+                Attr     = 'ZIP'
+                Ver      = (Get-AhkVersionFromHead $head)
+                Score    = [int]$risk.Score
+                Risk     = [string]$risk.Tags
+                Hash     = $null
+                ZipPath  = $ZipPath
+                Entry    = $raw
+            })
+        }
+    } catch {
+        Show-PathError 'Impossibile leggere lo ZIP.'
+        return
+    } finally {
+        if ($zip) { $zip.Dispose() }
+    }
+
+    $script:Results  = $list.ToArray()
+    $script:Filter   = ''
+    $script:RiskOnly = $false
+    $res = $script:Results
+    if ($res.Count -gt 0) {
+        $dups = @($res | Group-Object { '{0}|{1}' -f $_.Name.ToLower(), $_.Bytes } | Where-Object { $_.Count -gt 1 }).Count
+        $sum  = ($res | Measure-Object -Property Bytes -Sum).Sum
+        $risk = @($res | Where-Object { $_.Score -ge 3 }).Count
+    } else { $dups = 0; $sum = 0; $risk = 0 }
+    $script:Stats = @{
+        Total = $res.Count
+        V1 = @($res | Where-Object { $_.Ver -like 'v1*' }).Count
+        V2 = @($res | Where-Object { $_.Ver -like 'v2*' }).Count
+        Unk = @($res | Where-Object { $_.Ver -notlike 'v1*' -and $_.Ver -notlike 'v2*' }).Count
+        Bytes = $sum
+        Dups = $dups
+        Risk = $risk
+        Secs = 0
+        Label = $ZipPath
+        Partial = $false
+    }
+    if ($res.Count -gt 0) { Show-Results } else { Show-PathError 'Nessun file .ahk in quella cartella dello ZIP.' }
+}
+
 function Start-CustomScan {
     Reset-Screen
     Draw-Header
     Put 4 4 (Grad '[ Custom folder ]' 4 $script:CW)
-    Put 6 4 "${DIM}Incolla il percorso della cartella e premi Invio (vuoto = indietro).${FG_RESET}"
+    Put 6 4 "${DIM}Incolla il percorso della cartella o dello ZIP e premi Invio.${FG_RESET}"
     Draw-Footer 'enter = conferma'
     $p = Read-Text 8 'path >'
     if (-not $p) { return }
+    $p = $p.TrimEnd('\', '/')
+
+    # Explorer mostra i file dentro gli ZIP come cartelle: .NET non li apre.
+    if ($p -match '^(.+\.zip)[\\/](.+)$') {
+        $zipPath = $Matches[1]
+        $inner   = ($Matches[2] -replace '\\', '/').Trim('/')
+        if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
+            Show-PathError 'Archivio ZIP non trovato.'
+            return
+        }
+        Start-ZipScan $zipPath $inner
+        return
+    }
+
     if (-not (Test-Path -LiteralPath $p -PathType Container)) {
-        Put 10 4 "${BAD}Cartella non trovata.${FG_RESET}"
-        Put 11 4 "${DIM}premi un tasto...${FG_RESET}"
-        Show-Frame
-        [void][Console]::ReadKey($true)
+        Show-PathError 'Cartella non trovata.'
         return
     }
     Start-Scan @($p) $p
@@ -608,7 +725,7 @@ function Show-Results {
 }
 
 function Show-Details($it) {
-    $prev   = @(Get-Preview $it.Path $script:Opt.Preview)
+    $prev   = @(Get-Preview $it $script:Opt.Preview)
     $others = @($script:Results | Where-Object { $_.Name -eq $it.Name -and $_.Bytes -eq $it.Bytes -and $_.Path -ne $it.Path } | Select-Object -First 3)
     $msg    = ''
     $inv    = [Globalization.CultureInfo]::InvariantCulture
@@ -672,15 +789,29 @@ function Show-Details($it) {
         $c = [string]$k.KeyChar
         if ($c -eq '0') { return }
         elseif ($c -eq 'h' -or $c -eq 'H') {
-            $h = (Get-FileHash -LiteralPath $it.Path -Algorithm SHA256).Hash
-            if ($h) { $it.Hash = $h } else { $msg = 'impossibile leggere il file' }
+            if ($it.ZipPath) {
+                try {
+                    $sha = [Security.Cryptography.SHA256]::Create()
+                    $zip = [IO.Compression.ZipFile]::OpenRead($it.ZipPath)
+                    try {
+                        $e = $zip.GetEntry($it.Entry)
+                        $s = $e.Open()
+                        try { $it.Hash = [BitConverter]::ToString($sha.ComputeHash($s)).Replace('-', '') }
+                        finally { $s.Dispose() }
+                    } finally { $zip.Dispose(); $sha.Dispose() }
+                } catch { $msg = 'impossibile leggere la voce dello ZIP' }
+            } else {
+                $h = (Get-FileHash -LiteralPath $it.Path -Algorithm SHA256).Hash
+                if ($h) { $it.Hash = $h } else { $msg = 'impossibile leggere il file' }
+            }
         }
         elseif ($c -eq 'c' -or $c -eq 'C') {
             try { Set-Clipboard -Value $it.Path -ErrorAction Stop; $msg = 'percorso copiato negli appunti' }
             catch { $msg = 'appunti non disponibili' }
         }
         elseif ($c -eq 'o' -or $c -eq 'O') {
-            Start-Process explorer.exe -ArgumentList ('/select,"{0}"' -f $it.Path)
+            $target = if ($it.ZipPath) { $it.ZipPath } else { $it.Path }
+            Start-Process explorer.exe -ArgumentList ('/select,"{0}"' -f $target)
         }
     }
 }
