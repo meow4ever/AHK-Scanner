@@ -274,15 +274,18 @@ $script:RiskRules = @(
     [PSCustomObject]@{ Tag = 'memory';    Score = 4; Strong = $true;  RE = '(?i)(ReadProcessMemory|WriteProcessMemory|OpenProcess|VirtualAllocEx|NtReadVirtualMemory|NtWriteVirtualMemory|CreateToolhelp32Snapshot|Process32First)' }
     [PSCustomObject]@{ Tag = 'hook';      Score = 4; Strong = $true;  RE = '(?i)(SetWindowsHookEx|WH_KEYBOARD_LL|WH_MOUSE_LL|LowLevelKeyboardProc|InstallHook)' }
     [PSCustomObject]@{ Tag = 'overlay';   Score = 4; Strong = $true;  RE = '(?i)(TransColor|WS_EX_TRANSPARENT|E0x20|SetWindowLong|UpdateLayeredWindow|Gui[^\r\n]*AlwaysOnTop)' }
-    [PSCustomObject]@{ Tag = 'mousevent'; Score = 3; Strong = $true;  RE = '(?i)(auto.?clicker|mouse_?event|mouse_?down|mouse_?up|mouse_?move|mouse_?click|double_?click|right_?click|left_?click|mouse_?button|SendInput|SendEvent|SendPlay|SetCursorPos|GetCursorPos|MouseWheel|\bClick\b|DllCall\(\s*["'']user32)' }
+    [PSCustomObject]@{ Tag = 'mousevent'; Score = 3; Strong = $true;  RE = '(?i)(auto.?clicker|mouse_?event|mouse_?down|mouse_?up|mouse_?move|mouse_?click|double_?click|right_?click|left_?click|mouse_?button|TrackMouseEvent|SendInput|SendEvent|SendPlay|GetCursorPos|MouseWheel|\bClick\b)' }
     [PSCustomObject]@{ Tag = 'vision';    Score = 3; Strong = $true;  RE = '(?i)(ImageSearch|PixelGetColor|PixelSearch|FindColor|Gdip_|GetWindowRect|GetClientRect)' }
     [PSCustomObject]@{ Tag = 'aimbot';    Score = 3; Strong = $true;  RE = '(?i)(aimbot|aim.?assist|trigger.?bot|wallhack|\besp\b|recoil|fov)' }
+    [PSCustomObject]@{ Tag = 'selfdestruct'; Score = 5; Strong = $true; RE = '(?i)(self\s*destruct|selfdel|Destructing\.\.\.|btnDestruct_Click|Clear\s+Temp|Clear\s+Prefetch|prefetch_block|delete\s+file\s+on\s+exit|RegDelValue|reg\s+delete|UserAssist|RunMRU|MountedDevices)' }
+    [PSCustomObject]@{ Tag = 'injection'; Score = 5; Strong = $true; RE = '(?i)(WriteProcessMemory|InjectionMethod|INJECTING\.\.\.|NtWriteVirtualMemory|NtMapViewOfSection|NtUnmapViewOfSection|NtGetContextThread|tAllocateVirtualMemory|injector\.cpp|Found\s+javaw\.exe|injecting\s+automatically|Architecture\s+mismatch\s+between\s+injector)' }
+    [PSCustomObject]@{ Tag = 'clicker'; Score = 4; Strong = $true; RE = '(?i)(set\s+left_cps|set\s+right_cps|CpsMinValue|CpsMaxValue|sldMinCPS|sldRMinCPS|get_CpsMax|get_cps|set_cps|slider_cps|Average\s+Left\s+CPS|Average\s+Right\s+CPS|Clicks\s+per\s+second|Maximum\s+CPS|Minimum\s+CPS|Randomizes\s+Current\s+CPS|Undetectable\s+Server-Side|\bcps\b)' }
+    [PSCustomObject]@{ Tag = 'mouseclicking'; Score = 3; Strong = $true; RE = '(?i)(mouse_?event|GetAsyncKeyState|GetAsyncKey|MouseEventHandler|MouseClickDelay|MOUSEEVENTF_LEFTDOWN|MOUSEEVENTF_RIGHTDOWN|MOUSEEVENTF_MOVE|TrackMouseEvent|Send\s+Input|Invoke-Click|X1\s+mouse|X2\s+mouse|MOUSE4|MOUSE5)' }
     [PSCustomObject]@{ Tag = 'autoclick'; Score = 3; Strong = $true;  RE = '(?i)(auto.?click|autoclicker|clicker|repeat[^\r\n]*click)' }
     [PSCustomObject]@{ Tag = 'hotkey';    Score = 2; Strong = $false; RE = '(?i)(^\s*[^\s;]+\s*::|#Hotkey|\bHotkey\s*,|\bhotkey\b)' }
     [PSCustomObject]@{ Tag = 'keys';      Score = 2; Strong = $false; RE = '(?i)\b(GetAsyncKeyState|GetKeyState|KeyWait|SendRaw|ControlSend|Send)\b' }
     [PSCustomObject]@{ Tag = 'process';   Score = 2; Strong = $false; RE = '(?i)(^\s*(Run|Process),\s|WinActivate|WinGet|ControlClick)' }
-    [PSCustomObject]@{ Tag = 'loop';      Score = 2; Strong = $false; RE = '(?i)\b(loop|while|for|repeat|cycle|iteration|settimer|gosub|goto)\b|infinite\s+loop|repeat\s+until' }
-    [PSCustomObject]@{ Tag = 'timing';    Score = 1; Strong = $false; RE = '(?i)\b(delay|interval|sleep|wait|cooldown|timer|random\s+delay)\b|\bCPS\b|Clicks\s+Per\s+Second' }
+    [PSCustomObject]@{ Tag = 'timing';    Score = 1; Strong = $false; RE = '(?i)\b(delay|interval|sleep|cooldown|random\s+delay)\b|\bCPS\b|Clicks\s+Per\s+Second' }
     [PSCustomObject]@{ Tag = 'gui';       Score = 1; Strong = $false; RE = '(?i)\bgui\b' }
     [PSCustomObject]@{ Tag = 'sleep';     Score = 1; Strong = $false; RE = '(?i)\bsleep\b' }
     [PSCustomObject]@{ Tag = 'suspend';   Score = 1; Strong = $false; RE = '(?i)(#SuspendExempt|\bsuspend\b)' }
