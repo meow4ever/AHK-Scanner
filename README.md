@@ -35,7 +35,7 @@ Credit    :  made by @rifinire
 
 A read-only `.ahk` file scanner with a terminal-style interface built on raw ANSI escape sequences. It walks the disk with an explicit stack, skips junctions and symlinks, excludes system folders, and keeps every result in memory. No `.txt`, no `.csv`, no logs - the only output is the screen.
 
-Each file is read once (first 8 KB) to derive the AutoHotkey version, flag suspicious patterns and, on demand, produce a preview or a SHA256 hash. Results are sortable, filterable and openable in Explorer.
+Each file is read once, first 8 KB, to derive the AutoHotkey version, flag suspicious patterns and, on demand, produce a preview or a SHA256 hash. Results are sortable, filterable and openable in Explorer.
 
 A path like `archive.zip\folder` works too: Explorer shows ZIP contents as folders, so the scanner opens the archive and reads the entries in place - nothing is extracted to disk.
 
@@ -61,7 +61,7 @@ Or local, after cloning:
 powershell -ExecutionPolicy Bypass -File .\AHKScanner.ps1
 ```
 
-Recommended: Windows Terminal for 24-bit colour. The script refuses to run outside `ConsoleHost` (no ISE).
+Recommended: Windows Terminal for 24-bit colour. The script refuses to run outside `ConsoleHost`. Not ISE.
 
 | Setting | Value |
 | :------ | :---- |
@@ -155,7 +155,7 @@ Recommended: Windows Terminal for 24-bit colour. The script refuses to run outsi
 
 <br/>
 
-<sub><i>"Il codice non mente. Solo a chi non lo legge."</i></sub>
+<sub><i>"Code doesn't lie. Only to those who don't read it."</i></sub>
 
 <br/>
 

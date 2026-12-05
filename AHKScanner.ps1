@@ -1,18 +1,18 @@
 # ================================================================
 #  AHK SCANNER  -  made by @rifinire
-#  SOLA LETTURA: non crea, non modifica e non elimina nessun file.
-#  (niente .txt, niente .csv, niente log: tutto resta in memoria)
+#  READ-ONLY: creates, modifies and deletes nothing.
+#  No .txt, no .csv, no logs. Everything stays in memory.
 #
-#  Avvio:  powershell -ExecutionPolicy Bypass -File .\AHKScanner.ps1
-#  Consigliato: Windows Terminal (colori 24-bit)
-#  File volutamente solo ASCII: i simboli sono creati con [char].
+#  Run:  powershell -ExecutionPolicy Bypass -File .\AHKScanner.ps1
+#  Recommended: Windows Terminal, 24-bit colour
+#  Deliberately ASCII-only source: symbols are built with [char].
 # ================================================================
 
 $ErrorActionPreference = 'SilentlyContinue'
 try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch { }
 
 if ($Host.Name -ne 'ConsoleHost') {
-    Write-Host 'Apri una finestra normale di PowerShell / Windows Terminal (non la ISE).'
+    Write-Host 'Open a normal PowerShell or Windows Terminal window. Not ISE.'
     return
 }
 
@@ -31,8 +31,8 @@ $script:PromptRow = 1
 $script:PromptCol = 1
 
 # ---------------------------------------------------------------
-#  Colori / simboli  (palette presa da TerminalMenu: bg #010101,
-#  testo con gradiente chiaro -> scuro, accento viola)
+#  Colours and symbols. Palette from TerminalMenu: bg #010101,
+#  light to dark gradient text, violet accent
 # ---------------------------------------------------------------
 $CSI      = "$([char]27)["
 $FG_RESET = "${CSI}39m"
@@ -43,7 +43,7 @@ $DIM      = "${CSI}38;2;96;99;110m"
 $GOOD     = "${CSI}38;2;126;214;160m"
 $WARN     = "${CSI}38;2;236;190;96m"
 $BAD      = "${CSI}38;2;236;112;112m"
-$SEL_BG   = "${CSI}48;2;38;24;56m"   # viola scuro dietro la riga selezionata
+$SEL_BG   = "${CSI}48;2;38;24;56m"   # dark violet behind the selected row
 
 $BOX_H  = [string][char]0x2500   # linea orizzontale
 $BOX_TL = [string][char]0x250C
@@ -68,7 +68,7 @@ $script:Art = $ArtRaw -split "`r?`n"
 #  Helper grafici
 # ---------------------------------------------------------------
 function Grad([string]$s, [int]$x = 0, [int]$span = 100) {
-    # Gradiente identico a TerminalMenu: (232,232,235) -> (52,55,62)
+    # Same gradient as TerminalMenu: 232,232,235 to 52,55,62
     $o = New-Object System.Text.StringBuilder
     for ($i = 0; $i -lt $s.Length; $i++) {
         $ch = $s[$i]
@@ -89,7 +89,7 @@ function Put([int]$r, [int]$c, [string]$t = '') {
 }
 
 function Put-Sel([int]$r, [int]$c, [string]$t = '') {
-    # Riga selezionata: sfondo viola, testo chiaro, ripristino dello sfondo nero
+    # Selected row: violet background, light text, black background restored
     [void]$script:Frame.Append("${CSI}${r};${c}H${SEL_BG}${WHITE}${t}${FG_RESET}${CSI}K${BG}")
 }
 
@@ -151,11 +151,11 @@ function Get-VerColor([string]$v) {
 
 function Get-VerText([string]$v) {
     switch ($v) {
-        'v1'    { 'AutoHotkey v1 (dichiarata con #Requires)' }
-        'v2'    { 'AutoHotkey v2 (dichiarata con #Requires)' }
-        'v1?'   { 'probabilmente v1 (dedotta dalla sintassi)' }
-        'v2?'   { 'probabilmente v2 (dedotta dalla sintassi)' }
-        default { 'sconosciuta' }
+        'v1'    { 'AutoHotkey v1, declared with #Requires' }
+        'v2'    { 'AutoHotkey v2, declared with #Requires' }
+        'v1?'   { 'probably v1, inferred from syntax' }
+        'v2?'   { 'probably v2, inferred from syntax' }
+        default { 'unknown' }
     }
 }
 
@@ -201,7 +201,7 @@ function Draw-Menu($Items, [int]$Sel, [int]$Row) {
 #  Input
 # ---------------------------------------------------------------
 function Read-KeyBlink([int]$Row, [int]$Col) {
-    # Attende un tasto mostrando il cursore viola lampeggiante
+    # Waits for a key with a blinking violet cursor
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $on = $null
     while ($true) {
@@ -229,16 +229,16 @@ function Read-Text([int]$Row, [string]$Label) {
 
 function Show-Notice([string]$Text) {
     Put ($script:PromptRow + 2) 4 "${WARN}${Text}${FG_RESET}"
-    Put ($script:PromptRow + 3) 4 "${DIM}premi un tasto...${FG_RESET}"
+    Put ($script:PromptRow + 3) 4 "${DIM}press any key...${FG_RESET}"
     Show-Frame
     [void][Console]::ReadKey($true)
 }
 
 # ---------------------------------------------------------------
-#  Analisi file (solo lettura)
+#  File analysis, read only
 # ---------------------------------------------------------------
 function Get-AhkHead([string]$Path) {
-    # Una sola lettura di 8 KB: serve sia alla versione sia al controllo pattern
+    # One 8 KB read feeds both version detection and pattern check
     try {
         $fs = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
         try {
@@ -283,7 +283,7 @@ $script:RiskRules = @(
 )
 
 function Get-Risk([string]$head) {
-    # Rilevamento euristico, sola lettura: nessun codice viene eseguito
+    # Heuristic detection, read only. No code is executed
     if (-not $head) { return @{ Score = 0; Tags = '' } }
     $score = 0
     $tags  = New-Object System.Collections.Generic.List[string]
@@ -297,7 +297,7 @@ function Add-PreviewLines($Reader, [int]$Lines, $Out) {
     while ($Out.Count -lt $Lines -and -not $Reader.EndOfStream) {
         $l = $Reader.ReadLine()
         if ($l.Length -gt 300) { $l = $l.Substring(0, 300) }
-        $l = ($l -replace "`t", '    ') -replace '[\x00-\x1F\x7F]', ''   # via sequenze di controllo
+        $l = ($l -replace "`t", '    ') -replace '[\x00-\x1F\x7F]', ''   # strip control characters
         $Out.Add($l)
     }
 }
@@ -326,10 +326,10 @@ function Get-Preview($it, [int]$Lines) {
 }
 
 # ---------------------------------------------------------------
-#  Scansione (solo lettura, ESC per annullare)
+#  Scan, read only, ESC to cancel
 # ---------------------------------------------------------------
 function Get-TargetLabel {
-    if ($script:Opt.AllDrives) { 'tutti i dischi fissi' } else { 'C:\' }
+    if ($script:Opt.AllDrives) { 'all fixed drives' } else { 'C:\' }
 }
 
 function Get-Roots {
@@ -348,7 +348,7 @@ function Invoke-Scan([string[]]$Roots, [string]$Label) {
     Draw-Header
     Put 4 4 ((Grad '[ Scanning ]' 4 $script:CW) + "${DIM}   $Label${FG_RESET}")
     Put 6 4 "${DIM}ESC = annulla${FG_RESET}"
-    Draw-Footer 'scansione in corso...'
+    Draw-Footer 'scanning...'
     Show-Frame
 
     $skipNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -385,7 +385,7 @@ function Invoke-Scan([string[]]$Roots, [string]$Label) {
         $dirs++
         try {
             foreach ($f in $d.GetFiles('*.ahk')) {
-                # il filtro di Windows e' "largo": ricontrollo l'estensione esatta
+                # Windows filter is loose, so check the exact extension again
                 if ($f.Extension -ieq '.ahk') { $found.Add($f) }
             }
         } catch { }
@@ -402,9 +402,9 @@ function Invoke-Scan([string[]]$Roots, [string]$Label) {
             $last = $sw.ElapsedMilliseconds
             $si++
             Put 8  4 ("${ACC}$($spin[$si % 4])${FG_RESET} " + (Grad 'scanning' 6 $script:CW))
-            Put 10 4 ("${DIM}cartelle   ${WHITE}" + ('{0:N0}' -f $dirs) + $FG_RESET)
-            Put 11 4 ("${DIM}trovati    ${ACC}$($found.Count)${FG_RESET}")
-            Put 12 4 ("${DIM}tempo      ${WHITE}" + ('{0:N1}s' -f $sw.Elapsed.TotalSeconds) + $FG_RESET)
+            Put 10 4 ("${DIM}folders    ${WHITE}" + ('{0:N0}' -f $dirs) + $FG_RESET)
+            Put 11 4 ("${DIM}found      ${ACC}$($found.Count)${FG_RESET}")
+            Put 12 4 ("${DIM}time       ${WHITE}" + ('{0:N1}s' -f $sw.Elapsed.TotalSeconds) + $FG_RESET)
             Put 14 4 ("${DIM}" + (Fit $d.FullName ($script:CW - 10) -Tail) + $FG_RESET)
             Show-Frame
             if ([Console]::KeyAvailable) {
@@ -414,7 +414,7 @@ function Invoke-Scan([string[]]$Roots, [string]$Label) {
         }
     }
 
-    # Analisi dei file trovati (una sola lettura di 8 KB per file)
+    # File analysis, one 8 KB read per file
     $list  = [System.Collections.Generic.List[object]]::new()
     $total = $found.Count
     $i     = 0
@@ -475,8 +475,8 @@ function Start-Scan([string[]]$Roots, [string]$Label) {
         Reset-Screen
         Draw-Header
         Put 4 4 (Grad '[ Scanning ]' 4 $script:CW)
-        Put 6 4 "${WARN}Nessun file .ahk trovato (o scansione annullata).${FG_RESET}"
-        Put 8 4 "${DIM}premi un tasto...${FG_RESET}"
+        Put 6 4 "${WARN}No .ahk files found, or scan cancelled.${FG_RESET}"
+        Put 8 4 "${DIM}press any key...${FG_RESET}"
         Draw-Footer 'any key'
         Show-Frame
         [void][Console]::ReadKey($true)
@@ -485,7 +485,7 @@ function Start-Scan([string[]]$Roots, [string]$Label) {
 
 function Show-PathError([string]$Msg) {
     Put 10 4 "${BAD}${Msg}${FG_RESET}"
-    Put 11 4 "${DIM}premi un tasto...${FG_RESET}"
+    Put 11 4 "${DIM}press any key...${FG_RESET}"
     Show-Frame
     [void][Console]::ReadKey($true)
 }
@@ -543,7 +543,7 @@ function Start-ZipScan([string]$ZipPath, [string]$Inner) {
             })
         }
     } catch {
-        Show-PathError 'Impossibile leggere lo ZIP.'
+        Show-PathError 'Cannot read the ZIP.'
         return
     } finally {
         if ($zip) { $zip.Dispose() }
@@ -570,25 +570,25 @@ function Start-ZipScan([string]$ZipPath, [string]$Inner) {
         Label = $ZipPath
         Partial = $false
     }
-    if ($res.Count -gt 0) { Show-Results } else { Show-PathError 'Nessun file .ahk in quella cartella dello ZIP.' }
+    if ($res.Count -gt 0) { Show-Results } else { Show-PathError 'No .ahk files in that ZIP folder.' }
 }
 
 function Start-CustomScan {
     Reset-Screen
     Draw-Header
     Put 4 4 (Grad '[ Custom folder ]' 4 $script:CW)
-    Put 6 4 "${DIM}Incolla il percorso della cartella o dello ZIP e premi Invio.${FG_RESET}"
+    Put 6 4 "${DIM}Paste a folder path or a path inside a ZIP, then press Enter.${FG_RESET}"
     Draw-Footer 'enter = conferma'
     $p = Read-Text 8 'path >'
     if (-not $p) { return }
     $p = $p.TrimEnd('\', '/')
 
-    # Explorer mostra i file dentro gli ZIP come cartelle: .NET non li apre.
+    # Explorer shows ZIP contents as folders. .NET cannot open them that way.
     if ($p -match '^(.+\.zip)[\\/](.+)$') {
         $zipPath = $Matches[1]
         $inner   = ($Matches[2] -replace '\\', '/').Trim('/')
         if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
-            Show-PathError 'Archivio ZIP non trovato.'
+            Show-PathError 'ZIP archive not found.'
             return
         }
         Start-ZipScan $zipPath $inner
@@ -596,7 +596,7 @@ function Start-CustomScan {
     }
 
     if (-not (Test-Path -LiteralPath $p -PathType Container)) {
-        Show-PathError 'Cartella non trovata.'
+        Show-PathError 'Folder not found.'
         return
     }
     Start-Scan @($p) $p
@@ -629,14 +629,14 @@ function Draw-Results($View, [int]$Sel, [int]$Top, [int]$Pg) {
     Draw-Header
     Put 3 4 ((Grad '[ Results ]' 4 $CW) + "${DIM}   $($st.Label)${FG_RESET}")
 
-    $sum = '{0} file   v1: {1}   v2: {2}   ?: {3}   totale {4}   duplicati: {5}   sospetti: {6}   scan {7}s' -f `
+    $sum = '{0} files   v1: {1}   v2: {2}   ?: {3}   total {4}   duplicates: {5}   flagged: {6}   scan {7}s' -f `
            $st.Total, $st.V1, $st.V2, $st.Unk, (Fmt-Size $st.Bytes), $st.Dups, $st.Risk, $st.Secs
-    if ($st.Partial) { $sum += '   (parziale)' }
+    if ($st.Partial) { $sum += '   partial' }
     Put 4 4 "${DIM}${sum}${FG_RESET}"
 
-    if ($script:Filter) { $flt = $script:Filter } else { $flt = '(nessuno)' }
+    if ($script:Filter) { $flt = $script:Filter } else { $flt = 'none' }
     if ($script:RiskOnly) { $ro = 'ON' } else { $ro = 'OFF' }
-    Put 5 4 "${DIM}ordina: ${ACC}$($script:Opt.Sort)${DIM}    filtro: ${ACC}${flt}${DIM}    solo-sospetti: ${ACC}${ro}${FG_RESET}"
+    Put 5 4 "${DIM}sort: ${ACC}$($script:Opt.Sort)${DIM}    filter: ${ACC}${flt}${DIM}    flagged only: ${ACC}${ro}${FG_RESET}"
 
     $locW = [Math]::Max(8, $CW - 4 - 67 - 1)
     $hdr  = '  ' + ('{0,4} ' -f '#') + 'VER ' + (' {0,9}  {1,-16}  {2,-24}  ' -f 'SIZE', 'MODIFIED', 'NAME') + 'LOCATION'
@@ -668,13 +668,13 @@ function Draw-Results($View, [int]$Sel, [int]$Top, [int]$Pg) {
         $to    = [Math]::Min($Top + $Pg, $View.Count)
         $pages = [Math]::Max(1, [int][Math]::Ceiling($View.Count / [double]$Pg))
         $cur   = [Math]::Min($pages, [int][Math]::Floor($Top / [double]$Pg) + 1)
-        $info  = '{0}-{1} di {2}   pag {3}/{4}' -f ($Top + 1), $to, $View.Count, $cur, $pages
+        $info  = '{0}-{1} of {2}   page {3}/{4}' -f ($Top + 1), $to, $View.Count, $cur, $pages
     } else {
         Put (9 + $Pg) 4 ''
-        $info = 'nessun file corrisponde al filtro'
+        $info = 'no files match the filter'
     }
     Put (10 + $Pg) 4 "${DIM}${info}${FG_RESET}"
-    Draw-Footer "${UP}${DN} muovi   pgup/pgdn pagina   enter dettagli   s ordina   / filtro   x sospetti   0 indietro"
+    Draw-Footer "${UP}${DN} move   pgup/pgdn page   enter details   s sort   / filter   x flagged   0 back"
     Show-Frame
 }
 
@@ -716,7 +716,7 @@ function Show-Results {
                     $sel = 0; $top = 0
                 }
                 elseif ($c -eq '/') {
-                    $script:Filter = Read-Text 5 'filtro >'
+                    $script:Filter = Read-Text 5 'filter >'
                     $sel = 0; $top = 0; $redraw = $true
                 }
             }
@@ -738,31 +738,31 @@ function Show-Details($it) {
 
         $kv = @(
             , @('location', $it.Dir)
-            , @('versione', (Get-VerText $it.Ver))
-            , @('sospetto', $(if ($it.Score -ge 3) { "${BAD}$($it.Risk) (punteggio $($it.Score))${FG_RESET}" } else { "${GOOD}nessuno${FG_RESET}" }))
-            , @('dimensione', ('{0}  ({1:N0} byte)' -f (Fmt-Size $it.Bytes), $it.Bytes))
-            , @('creato', $it.Created.ToString('yyyy-MM-dd HH:mm:ss', $inv))
-            , @('modificato', $it.Modified.ToString('yyyy-MM-dd HH:mm:ss', $inv))
-            , @('ultimo accesso', $it.Accessed.ToString('yyyy-MM-dd HH:mm:ss', $inv))
-            , @('attributi', $it.Attr)
+            , @('version', (Get-VerText $it.Ver))
+            , @('flagged', $(if ($it.Score -ge 3) { "${BAD}$($it.Risk) score $($it.Score)${FG_RESET}" } else { "${GOOD}none${FG_RESET}" }))
+            , @('size', ('{0}  {1:N0} bytes' -f (Fmt-Size $it.Bytes), $it.Bytes))
+            , @('created', $it.Created.ToString('yyyy-MM-dd HH:mm:ss', $inv))
+            , @('modified', $it.Modified.ToString('yyyy-MM-dd HH:mm:ss', $inv))
+            , @('last access', $it.Accessed.ToString('yyyy-MM-dd HH:mm:ss', $inv))
+            , @('attributes', $it.Attr)
         )
         $r = 5
         foreach ($pair in $kv) {
             Put $r 4 ("${DIM}" + $pair[0].PadRight(15) + "${WHITE}" + (Fit $pair[1] ($CW - 24) -Tail) + $FG_RESET)
             $r++
         }
-        if ($it.Hash) { $hv = "${ACC}$($it.Hash)" } else { $hv = "${DIM}premi H per calcolarlo (sola lettura)" }
+        if ($it.Hash) { $hv = "${ACC}$($it.Hash)" } else { $hv = "${DIM}press H to compute hash, read only" }
         Put $r 4 ("${DIM}" + 'sha256'.PadRight(15) + $hv + $FG_RESET)
         $r++
         if ($others.Count -gt 0) {
-            Put $r 4 ("${DIM}" + 'duplicati'.PadRight(15) + "${WARN}stesso nome e dimensione in altre cartelle:${FG_RESET}")
+            Put $r 4 ("${DIM}" + 'duplicates'.PadRight(15) + "${WARN}same name and size in other folders:${FG_RESET}")
             $r++
             foreach ($o in $others) {
                 Put $r 4 ("${DIM}" + ''.PadRight(15) + (Fit $o.Path ($CW - 24) -Tail) + $FG_RESET)
                 $r++
             }
         } else {
-            Put $r 4 ("${DIM}" + 'duplicati'.PadRight(15) + 'nessuno (stesso nome e dimensione)' + $FG_RESET)
+            Put $r 4 ("${DIM}" + 'duplicates'.PadRight(15) + 'none, same name and size' + $FG_RESET)
             $r++
         }
 
@@ -780,7 +780,7 @@ function Show-Details($it) {
             $r++; $ln++
         }
         Put ($CH - 2) 4 "${WARN}${msg}${FG_RESET}"
-        Draw-Footer 'h = sha256   c = copia percorso   o = mostra in Esplora file   0 / esc = indietro'
+        Draw-Footer 'h = sha256   c = copy path   o = show in Explorer   0 / esc = back'
         Show-Frame
 
         $k = [Console]::ReadKey($true)
@@ -799,15 +799,15 @@ function Show-Details($it) {
                         try { $it.Hash = [BitConverter]::ToString($sha.ComputeHash($s)).Replace('-', '') }
                         finally { $s.Dispose() }
                     } finally { $zip.Dispose(); $sha.Dispose() }
-                } catch { $msg = 'impossibile leggere la voce dello ZIP' }
+                } catch { $msg = 'cannot read the ZIP entry' }
             } else {
                 $h = (Get-FileHash -LiteralPath $it.Path -Algorithm SHA256).Hash
-                if ($h) { $it.Hash = $h } else { $msg = 'impossibile leggere il file' }
+                if ($h) { $it.Hash = $h } else { $msg = 'cannot read the file' }
             }
         }
         elseif ($c -eq 'c' -or $c -eq 'C') {
-            try { Set-Clipboard -Value $it.Path -ErrorAction Stop; $msg = 'percorso copiato negli appunti' }
-            catch { $msg = 'appunti non disponibili' }
+            try { Set-Clipboard -Value $it.Path -ErrorAction Stop; $msg = 'path copied to clipboard' }
+            catch { $msg = 'clipboard unavailable' }
         }
         elseif ($c -eq 'o' -or $c -eq 'O') {
             $target = if ($it.ZipPath) { $it.ZipPath } else { $it.Path }
@@ -820,8 +820,8 @@ function Show-Details($it) {
 #  Menu principale
 # ---------------------------------------------------------------
 function Get-MainItems {
-    if ($script:Results.Count -gt 0) { $cnt = '{0} file in memoria' -f $script:Results.Count }
-    else { $cnt = 'ancora nessuna scansione' }
+    if ($script:Results.Count -gt 0) { $cnt = '{0} files in memory' -f $script:Results.Count }
+    else { $cnt = 'no scan yet' }
     @(
         [PSCustomObject]@{ Key = '1'; Label = 'Scan';                 Value = (Get-TargetLabel) }
         [PSCustomObject]@{ Key = '2'; Label = 'Scan custom folder';   Value = '' }
@@ -838,7 +838,7 @@ function Show-Main {
         Draw-Header
         Draw-Art
         Draw-Menu $items $sel 11
-        Draw-Footer "${UP}${DN} muovi   enter seleziona   1-3 scorciatoia   esc esci"
+        Draw-Footer "${UP}${DN} move   enter select   1-3 shortcuts   esc exit"
         Show-Frame
 
         $k = Read-KeyBlink $script:PromptRow $script:PromptCol
@@ -856,7 +856,7 @@ function Show-Main {
             '2' { Start-CustomScan; $redraw = $true }
             '3' {
                 if ($script:Results.Count -gt 0) { Show-Results }
-                else { Show-Notice 'Nessun risultato: avvia prima una scansione.' }
+                else { Show-Notice 'No results: run a scan first.' }
                 $redraw = $true
             }
         }
