@@ -47,6 +47,14 @@ The UI takes its palette from TerminalMenu: `#010101` background, horizontal gly
 
 ## quick start
 
+One-liner, straight from the repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "Invoke-Expression (Invoke-RestMethod 'https://raw.githubusercontent.com/meow4ever/AHK-Scanner/main/AHKScanner.ps1')"
+```
+
+Or local, after cloning:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\AHKScanner.ps1
 ```
@@ -109,16 +117,6 @@ Recommended: Windows Terminal for 24-bit colour. The script refuses to run outsi
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:9CA3AF,50:FFFFFF,100:9CA3AF&height=3&width=100%" alt="" />
 
 </div>
-
-## numbers
-
-```text
-Files tracked      1
-PowerShell         755 lines
-Bytes written      0
-Temp files         0
-Writes             0 - read only by design
-```
 
 <div align="center">
 
