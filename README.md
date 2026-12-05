@@ -35,7 +35,7 @@ Credit    :  made by @rifinire
 
 A read-only `.ahk` file scanner with a terminal-style interface built on raw ANSI escape sequences. It walks the disk with an explicit stack, skips junctions and symlinks, excludes system folders, and keeps every result in memory. No `.txt`, no `.csv`, no logs - the only output is the screen.
 
-Each file is read in full, once, to derive the AutoHotkey version and run a cheat heuristic over every line. Flags include memory, hook, overlay, mousevent, vision, aimbot, autoclick, hotkey, keys, process, loop, gui, sleep and suspend. A script is flagged only when a strong signal is backed by enough supporting signals. Binaries renamed to `.ahk` are detected by magic bytes and never flagged. On demand it also produces a preview and a SHA256 hash. Results are sortable, filterable and openable in Explorer.
+Each file is read in full, once, to derive the AutoHotkey version and run a cheat heuristic over every line. Flags include memory, hook, overlay, mousevent, vision, aimbot, autoclick, hotkey, keys, process, loop, timing, gui, sleep and suspend. A script is flagged only when a strong signal is backed by enough supporting signals. Binaries renamed to `.ahk` are detected by magic bytes and never flagged. On demand it also produces a preview and a SHA256 hash. Results are sortable, filterable and openable in Explorer.
 
 A path like `archive.zip\folder` works too: Explorer shows ZIP contents as folders, so the scanner opens the archive and reads the entries in place - nothing is extracted to disk.
 

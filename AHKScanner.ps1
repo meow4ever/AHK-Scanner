@@ -274,14 +274,15 @@ $script:RiskRules = @(
     [PSCustomObject]@{ Tag = 'memory';    Score = 4; Strong = $true;  RE = '(?i)(ReadProcessMemory|WriteProcessMemory|OpenProcess|VirtualAllocEx|NtReadVirtualMemory|NtWriteVirtualMemory|CreateToolhelp32Snapshot|Process32First)' }
     [PSCustomObject]@{ Tag = 'hook';      Score = 4; Strong = $true;  RE = '(?i)(SetWindowsHookEx|WH_KEYBOARD_LL|WH_MOUSE_LL|LowLevelKeyboardProc|InstallHook)' }
     [PSCustomObject]@{ Tag = 'overlay';   Score = 4; Strong = $true;  RE = '(?i)(TransColor|WS_EX_TRANSPARENT|E0x20|SetWindowLong|UpdateLayeredWindow|Gui[^\r\n]*AlwaysOnTop)' }
-    [PSCustomObject]@{ Tag = 'mousevent'; Score = 3; Strong = $true;  RE = '(?i)(mouse_event|SendInput|SendEvent|SendPlay|SetCursorPos|GetCursorPos|MouseMove|MouseClick|MouseWheel|\bClick\b|DllCall\(\s*["'']user32)' }
+    [PSCustomObject]@{ Tag = 'mousevent'; Score = 3; Strong = $true;  RE = '(?i)(auto.?clicker|mouse_?event|mouse_?down|mouse_?up|mouse_?move|mouse_?click|double_?click|right_?click|left_?click|mouse_?button|SendInput|SendEvent|SendPlay|SetCursorPos|GetCursorPos|MouseWheel|\bClick\b|DllCall\(\s*["'']user32)' }
     [PSCustomObject]@{ Tag = 'vision';    Score = 3; Strong = $true;  RE = '(?i)(ImageSearch|PixelGetColor|PixelSearch|FindColor|Gdip_|GetWindowRect|GetClientRect)' }
     [PSCustomObject]@{ Tag = 'aimbot';    Score = 3; Strong = $true;  RE = '(?i)(aimbot|aim.?assist|trigger.?bot|wallhack|\besp\b|recoil|fov)' }
     [PSCustomObject]@{ Tag = 'autoclick'; Score = 3; Strong = $true;  RE = '(?i)(auto.?click|autoclicker|clicker|repeat[^\r\n]*click)' }
     [PSCustomObject]@{ Tag = 'hotkey';    Score = 2; Strong = $false; RE = '(?i)(^\s*[^\s;]+\s*::|#Hotkey|\bHotkey\s*,|\bhotkey\b)' }
     [PSCustomObject]@{ Tag = 'keys';      Score = 2; Strong = $false; RE = '(?i)\b(GetAsyncKeyState|GetKeyState|KeyWait|SendRaw|ControlSend|Send)\b' }
     [PSCustomObject]@{ Tag = 'process';   Score = 2; Strong = $false; RE = '(?i)(^\s*(Run|Process),\s|WinActivate|WinGet|ControlClick)' }
-    [PSCustomObject]@{ Tag = 'loop';      Score = 2; Strong = $false; RE = '(?i)\b(while|loop|settimer|gosub|goto)\b' }
+    [PSCustomObject]@{ Tag = 'loop';      Score = 2; Strong = $false; RE = '(?i)\b(loop|while|for|repeat|cycle|iteration|settimer|gosub|goto)\b|infinite\s+loop|repeat\s+until' }
+    [PSCustomObject]@{ Tag = 'timing';    Score = 1; Strong = $false; RE = '(?i)\b(delay|interval|sleep|wait|cooldown|timer|random\s+delay)\b|\bCPS\b|Clicks\s+Per\s+Second' }
     [PSCustomObject]@{ Tag = 'gui';       Score = 1; Strong = $false; RE = '(?i)\bgui\b' }
     [PSCustomObject]@{ Tag = 'sleep';     Score = 1; Strong = $false; RE = '(?i)\bsleep\b' }
     [PSCustomObject]@{ Tag = 'suspend';   Score = 1; Strong = $false; RE = '(?i)(#SuspendExempt|\bsuspend\b)' }
