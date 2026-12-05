@@ -19,7 +19,7 @@ if ($Host.Name -ne 'ConsoleHost') {
 # ---------------------------------------------------------------
 #  Stato
 # ---------------------------------------------------------------
-$script:Opt       = @{ AllDrives = $false; SkipSys = $true; Sort = 'Date'; Preview = 20 }
+$script:Opt       = @{ SkipSys = $true; Sort = 'Date'; Preview = 20 }
 $script:Results   = @()
 $script:Stats     = $null
 $script:Filter    = ''
@@ -350,17 +350,17 @@ function Get-Preview($it, [int]$Lines) {
 #  Scan, read only, ESC to cancel
 # ---------------------------------------------------------------
 function Get-TargetLabel {
-    if ($script:Opt.AllDrives) { 'all fixed drives' } else { 'C:\' }
+    $roots = @(Get-Roots)
+    if ($roots.Count -eq 0) { return 'no local drives' }
+    if ($roots.Count -eq 1) { return $roots[0] }
+    return '{0} local drives' -f $roots.Count
 }
 
 function Get-Roots {
-    if ($script:Opt.AllDrives) {
-        @([IO.DriveInfo]::GetDrives() |
-            Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } |
-            ForEach-Object { $_.RootDirectory.FullName })
-    } else {
-        @('C:\')
-    }
+    # Fixed and removable media that are ready. Skip CD/DVD and offline network drives.
+    @([IO.DriveInfo]::GetDrives() |
+        Where-Object { ($_.DriveType -eq 'Fixed' -or $_.DriveType -eq 'Removable') -and $_.IsReady } |
+        ForEach-Object { $_.RootDirectory.FullName })
 }
 
 function Invoke-Scan([string[]]$Roots, [string]$Label) {

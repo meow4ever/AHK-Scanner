@@ -65,7 +65,7 @@ Recommended: Windows Terminal for 24-bit colour. The script refuses to run outsi
 
 | Setting | Value |
 | :------ | :---- |
-| Default target | `C:\` |
+| Default target | all ready local drives, detected at startup: fixed disks and removable media |
 | Custom target | menu option `2` - paste any folder path, or a path inside a `.zip` copied from Explorer |
 | Cancel scan | `ESC` |
 | Exit | `ESC` from the main menu |
