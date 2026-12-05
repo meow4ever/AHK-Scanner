@@ -271,25 +271,39 @@ function Get-AhkVersion([string]$Path) {
 }
 
 $script:RiskRules = @(
-    [PSCustomObject]@{ Tag = 'download';  Score = 3; RE = '(?i)(URLDownloadToFile|DownloadString|WinHttpRequest|MSXML2\.XMLHTTP|InternetOpen|InternetReadFile|Http\.Get|Http\.Post)' }
-    [PSCustomObject]@{ Tag = 'exec';      Score = 3; RE = '(?i)\b(RunWait|ShellExecute|powershell(?:\.exe)?|cmd\.exe|Process\.Start)\b' }
-    [PSCustomObject]@{ Tag = 'dynamic';   Score = 3; RE = '(?i)\b(Invoke-Expression|IEXEC|DllCall|LoadLibrary|GetProcAddress|VirtualAlloc)\b' }
-    [PSCustomObject]@{ Tag = 'net';       Score = 2; RE = '(?i)\b(Socket|Winsock|WebSocket)\b' }
-    [PSCustomObject]@{ Tag = 'autoclick'; Score = 3; RE = '(?i)\b(auto.?click|mouseclick|sendinput|sendevent|sendplay|click)\b' }
-    [PSCustomObject]@{ Tag = 'hotkey';    Score = 2; RE = '(?i)(^\s*[^\s;]+\s*::|#Hotkey|\bHotkey\s*,)' }
-    [PSCustomObject]@{ Tag = 'loop';      Score = 2; RE = '(?i)\b(while|loop|settimer|gosub|goto)\b' }
-    [PSCustomObject]@{ Tag = 'sleep';     Score = 1; RE = '(?i)\bsleep\b' }
+    [PSCustomObject]@{ Tag = 'memory';    Score = 4; Strong = $true;  RE = '(?i)(ReadProcessMemory|WriteProcessMemory|OpenProcess|VirtualAllocEx|NtReadVirtualMemory|NtWriteVirtualMemory|CreateToolhelp32Snapshot|Process32First)' }
+    [PSCustomObject]@{ Tag = 'esp';       Score = 4; Strong = $true;  RE = '(?i)(TransColor|WS_EX_TRANSPARENT|E0x20|SetWindowLong|ImageSearch|PixelGetColor|GetWindowRect|GetClientRect)' }
+    [PSCustomObject]@{ Tag = 'aim';       Score = 4; Strong = $true;  RE = '(?i)(SetCursorPos|GetCursorPos|mouse_event|SendInput|SendEvent|SendPlay|MouseMove|DllCall\(\s*["'']user32)' }
+    [PSCustomObject]@{ Tag = 'autoclick'; Score = 3; Strong = $true;  RE = '(?i)(auto.?click|mouseclick|\bclick\b)' }
+    [PSCustomObject]@{ Tag = 'hotkey';    Score = 2; Strong = $false; RE = '(?i)(^\s*[^\s;]+\s*::|#Hotkey|\bHotkey\s*,|\bhotkey\b)' }
+    [PSCustomObject]@{ Tag = 'loop';      Score = 2; Strong = $false; RE = '(?i)\b(while|loop|settimer|gosub|goto)\b' }
+    [PSCustomObject]@{ Tag = 'input';     Score = 2; Strong = $false; RE = '(?i)\b(send|getkeystate|getasynckeystate|keywait|controlsend)\b' }
+    [PSCustomObject]@{ Tag = 'gui';       Score = 1; Strong = $false; RE = '(?i)\bgui\b' }
+    [PSCustomObject]@{ Tag = 'sleep';     Score = 1; Strong = $false; RE = '(?i)\bsleep\b' }
+    [PSCustomObject]@{ Tag = 'suspend';   Score = 1; Strong = $false; RE = '(?i)(#SuspendExempt|\bsuspend\b)' }
 )
 
 function Get-Risk([string]$head) {
-    # Heuristic detection, read only. No code is executed
-    if (-not $head) { return @{ Score = 0; Tags = '' } }
-    $score = 0
-    $tags  = New-Object System.Collections.Generic.List[string]
-    foreach ($rule in $script:RiskRules) {
-        if ($head -match $rule.RE) { $score += $rule.Score; $tags.Add($rule.Tag) }
+    # Heuristic cheat detection, read only. No code is executed
+    if (-not $head) { return @{ Score = 0; Tags = ''; Kind = 'empty' } }
+    $magic = $head.Substring(0, [Math]::Min(4, $head.Length))
+    if ($magic.StartsWith('MZ') -or $magic.StartsWith([string][char]0x7F + 'ELF') -or
+        $head.IndexOf([char]0) -ge 0) {
+        return @{ Score = 0; Tags = ''; Kind = 'binary' }
     }
-    return @{ Score = $score; Tags = ($tags -join ', ') }
+
+    $score  = 0
+    $strong = $false
+    $tags   = New-Object System.Collections.Generic.List[string]
+    foreach ($rule in $script:RiskRules) {
+        if ($head -match $rule.RE) {
+            $score += $rule.Score
+            if ($rule.Strong) { $strong = $true }
+            $tags.Add($rule.Tag)
+        }
+    }
+    if (-not $strong -or $score -lt 5) { return @{ Score = 0; Tags = ''; Kind = 'script' } }
+    return @{ Score = $score; Tags = ($tags -join ', '); Kind = 'script' }
 }
 
 function Add-PreviewLines($Reader, [int]$Lines, $Out) {
@@ -436,6 +450,7 @@ function Invoke-Scan([string[]]$Roots, [string]$Label) {
             Bytes    = [long]$f.Length
             Attr     = [string]$f.Attributes
             Ver      = (Get-AhkVersionFromHead $head)
+            Kind     = [string]$risk.Kind
             Score    = [int]$risk.Score
             Risk     = [string]$risk.Tags
             Hash     = $null
@@ -530,6 +545,7 @@ function Start-ZipScan([string]$ZipPath, [string]$Inner) {
                 Bytes    = [long]$e.Length
                 Attr     = 'ZIP'
                 Ver      = (Get-AhkVersionFromHead $head)
+                Kind     = [string]$risk.Kind
                 Score    = [int]$risk.Score
                 Risk     = [string]$risk.Tags
                 Hash     = $null
@@ -733,6 +749,7 @@ function Show-Details($it) {
 
         $kv = @(
             , @('location', $it.Dir)
+            , @('type', $it.Kind)
             , @('version', (Get-VerText $it.Ver))
             , @('flagged', $(if ($it.Score -ge 3) { "${BAD}$($it.Risk) score $($it.Score)${FG_RESET}" } else { "${GOOD}none${FG_RESET}" }))
             , @('size', ('{0}  {1:N0} bytes' -f (Fmt-Size $it.Bytes), $it.Bytes))
