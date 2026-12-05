@@ -238,17 +238,11 @@ function Show-Notice([string]$Text) {
 #  File analysis, read only
 # ---------------------------------------------------------------
 function Get-AhkHead([string]$Path) {
-    # One 8 KB read feeds both version detection and pattern check
+    # Full source read feeds both version detection and the heuristic scan
     try {
         $fs = [IO.FileStream]::new($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
-        try {
-            $buf = New-Object byte[] 8192
-            $n   = $fs.Read($buf, 0, $buf.Length)
-            if ($n -ge 2 -and $buf[0] -eq 0xFF -and $buf[1] -eq 0xFE) {
-                return [Text.Encoding]::Unicode.GetString($buf, 0, $n)
-            }
-            return [Text.Encoding]::UTF8.GetString($buf, 0, $n)
-        } finally { $fs.Dispose() }
+        $sr = [IO.StreamReader]::new($fs, [Text.Encoding]::UTF8, $true)
+        try { return $sr.ReadToEnd() } finally { $sr.Dispose(); $fs.Dispose() }
     } catch { return '' }
 }
 
@@ -256,6 +250,7 @@ function Get-AhkVersionFromHead([string]$head) {
     if (-not $head) { return '?' }
     if ($head -match '(?im)^\s*#Requires\s+AutoHotkey\s+v?2') { return 'v2' }
     if ($head -match '(?im)^\s*#Requires\s+AutoHotkey\s+v?1') { return 'v1' }
+    if ($head -match '(?im)^\s*#AutoHotkey\s+v?2') { return 'v2' }
 
     $v1 = 0; $v2 = 0
     if ($head -match '(?im)^\s*#NoEnv\b')                                    { $v1 += 2 }
@@ -276,10 +271,14 @@ function Get-AhkVersion([string]$Path) {
 }
 
 $script:RiskRules = @(
-    [PSCustomObject]@{ Tag = 'download'; Score = 3; RE = '(?i)(URLDownloadToFile|DownloadString|WinHttpRequest|MSXML2\.XMLHTTP|InternetOpen|InternetReadFile)' }
-    [PSCustomObject]@{ Tag = 'exec';     Score = 2; RE = '(?i)\b(RunWait|ShellExecute|powershell(?:\.exe)?|cmd\.exe|Process\.Start)\b' }
-    [PSCustomObject]@{ Tag = 'dynamic';  Score = 3; RE = '(?i)\b(Invoke-Expression|IEXEC|DllCall|LoadLibrary|GetProcAddress|VirtualAlloc)\b' }
-    [PSCustomObject]@{ Tag = 'net';      Score = 2; RE = '(?i)\b(Socket|Winsock|Http\.Get|Http\.Post|WebSocket)\b' }
+    [PSCustomObject]@{ Tag = 'download';  Score = 3; RE = '(?i)(URLDownloadToFile|DownloadString|WinHttpRequest|MSXML2\.XMLHTTP|InternetOpen|InternetReadFile|Http\.Get|Http\.Post)' }
+    [PSCustomObject]@{ Tag = 'exec';      Score = 3; RE = '(?i)\b(RunWait|ShellExecute|powershell(?:\.exe)?|cmd\.exe|Process\.Start)\b' }
+    [PSCustomObject]@{ Tag = 'dynamic';   Score = 3; RE = '(?i)\b(Invoke-Expression|IEXEC|DllCall|LoadLibrary|GetProcAddress|VirtualAlloc)\b' }
+    [PSCustomObject]@{ Tag = 'net';       Score = 2; RE = '(?i)\b(Socket|Winsock|WebSocket)\b' }
+    [PSCustomObject]@{ Tag = 'autoclick'; Score = 3; RE = '(?i)\b(auto.?click|mouseclick|sendinput|sendevent|sendplay|click)\b' }
+    [PSCustomObject]@{ Tag = 'hotkey';    Score = 2; RE = '(?i)(^\s*[^\s;]+\s*::|#Hotkey|\bHotkey\s*,)' }
+    [PSCustomObject]@{ Tag = 'loop';      Score = 2; RE = '(?i)\b(while|loop|settimer|gosub|goto)\b' }
+    [PSCustomObject]@{ Tag = 'sleep';     Score = 1; RE = '(?i)\bsleep\b' }
 )
 
 function Get-Risk([string]$head) {
@@ -414,7 +413,7 @@ function Invoke-Scan([string[]]$Roots, [string]$Label) {
         }
     }
 
-    # File analysis, one 8 KB read per file
+    # File analysis, full source read per file
     $list  = [System.Collections.Generic.List[object]]::new()
     $total = $found.Count
     $i     = 0
@@ -518,11 +517,7 @@ function Start-ZipScan([string]$ZipPath, [string]$Inner) {
             $head = ''
             try {
                 $sr = [IO.StreamReader]::new($e.Open(), [Text.Encoding]::UTF8, $true)
-                try {
-                    $buf = New-Object char[] 8192
-                    $n = $sr.Read($buf, 0, $buf.Length)
-                    if ($n -gt 0) { $head = -join $buf[0..($n - 1)] }
-                } finally { $sr.Dispose() }
+                try { $head = $sr.ReadToEnd() } finally { $sr.Dispose() }
             } catch { }
             $risk = Get-Risk $head
             $list.Add([PSCustomObject]@{
